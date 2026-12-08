@@ -11,9 +11,16 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 Montserrat,Arial,sans-serif}
-header{background:#17306b;color:#fff;text-align:center;padding:22px 16px 18px}
-header h1{margin:0;font:400 44px/1 "Great Vibes",cursive,Georgia,serif}
-header p{margin:6px 0 0;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:#b9efff}
+.bar{position:sticky;top:0;z-index:20;background:#17306b;color:#fff;display:flex;align-items:center;gap:8px;padding:8px 12px}
+.bar .brand{font:400 32px/1 "Great Vibes",cursive,Georgia,serif;color:#fff;background:none;border:0;cursor:pointer;padding:6px 8px;min-height:44px}
+.bar nav{display:flex;gap:6px;margin-left:auto}
+.bar nav button{font:600 15px Montserrat,Arial,sans-serif;min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid #b9efff;background:transparent;color:#fff;cursor:pointer}
+.bar nav button[aria-pressed="true"]{background:#b9efff;color:#17306b}
+.tagline{background:#17306b;color:#b9efff;text-align:center;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:0 12px 12px}
+.chips button.soon{border-style:dashed;opacity:.65;cursor:default}
+.oro{margin-top:22px;background:var(--card);border:2px dashed var(--acc);border-radius:16px;padding:16px;text-align:center}
+.oro a{display:inline-block;margin-top:8px;font-weight:700;color:#fff;background:#128c4a;text-decoration:none;padding:12px 18px;border-radius:12px}
+.msg a{font-weight:700;color:var(--acc)}
 .promo{background:#0e8fa8;color:#fff;text-align:center;padding:10px 14px;font-weight:700}
 .demo{background:var(--warnbg);color:var(--warn);text-align:center;padding:8px 12px;font-size:14px}
 main{max-width:1000px;margin:0 auto;padding:16px}
@@ -44,22 +51,25 @@ dt{color:var(--mut)}dd{margin:0}
 footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 90px}
 .fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#128c4a;color:#fff;text-decoration:none;font-weight:700;padding:14px 18px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 </style></head><body>
-<header><h1>Joyería Ballo</h1><p>Plata 925 · Catálogo</p></header>
+<div class="bar"><button class="brand" id="home" type="button" aria-label="Ir al inicio">Joyería Ballo</button><nav aria-label="Menú"><button id="nInicio" type="button" aria-pressed="true">Inicio</button><button id="nNuevo" type="button" aria-pressed="false">Novedades</button></nav></div>
+<div class="tagline">Plata 925 · Catálogo</div>
 <div class="promo" id="promo" hidden></div>
 <div class="demo" id="demo" hidden></div>
 <main>
 <div class="help">¿Te gustó una pieza? Toca <b>“Cotizar por WhatsApp”</b> y te respondo con el precio. También puedes tomar captura y mandármela.</div>
 <div class="chips" id="chips" role="group" aria-label="Secciones"></div>
 <div id="list"></div>
+<div class="oro" id="oro" hidden></div>
 <div class="msg" id="msg"></div>
 </main>
 <footer id="foot"></footer>
 <a class="fab" id="fab" href="#">¿Prefieres que te atienda yo?</a>
 <script>
-/* ======== CONFIGURACIÓN: SOLO EDITAS ESTAS 3 LÍNEAS ======== */
+/* ======== CONFIGURACIÓN: SOLO EDITAS ESTAS 4 LÍNEAS ======== */
 var CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSUWFMi5mgKmhmdtL8HnQUFeCWWUGqzu-jpLeWJYRJ3h6U0Rx_WfHOFo5_KwhfFUQ/pub?gid=1969868457&single=true&output=csv";                 /* pega aquí el link CSV de la hoja Publico, entre comillas */
 var WA_NUM  = "5213332323375";    /* tu número: 52 + 1 + 10 dígitos, sin espacios ni signos */
 var PROMO   = "";                 /* texto de promoción; déjalo vacío "" para ocultarlo */
+var ORO_PRONTO = true;            /* true = muestra "Oro, muy pronto"; cámbialo a false cuando ya tengas oro */
 /* =========================================================== */
 var DEMO_CSV='Codigo,Categoria,OrdenCat,Nombre,Material,Medidas,Detalle,Existencias,Estado,Nuevo,Foto,Precio\nAN-002,Anillos,1,Churumbela delgada,Plata 925,Talla 6,Zirconias,1,Últimas piezas,Nuevo,,\nAN-003,Anillos,1,Churumbela gruesa,Plata 925,Talla 7,Zirconias,4,Disponible,,,\nCD-001,Cadenas,5,Cadena barbada,Plata 925,50 cm x 3 mm,Liso,,Bajo pedido · entrega en 5 días,,,\nDJ-012,Dijes,9,Mano de Fátima,Plata 925,22 x 15 mm,Zirconias,2,Últimas piezas,,,';
 function $(i){return document.getElementById(i)}
@@ -76,7 +86,7 @@ function toItems(rows){if(!rows.length)return[];var h=rows[0].map(function(x){re
   out.push({cod:g("Codigo"),cat:g("Categoria")||"Otros",ord:parseFloat(g("OrdenCat"))||99,nom:g("Nombre"),mat:g("Material"),med:g("Medidas"),det:g("Detalle"),
    n:n===""?null:parseInt(n,10),est:g("Estado"),nuevo:g("Nuevo")!=="",foto:g("Foto"),precio:g("Precio")})});
  out.sort(function(a,b){return a.ord-b.ord||(a.cod<b.cod?-1:1)});return out}
-var ITEMS=[],CAT="Todo";
+var ITEMS=[],CAT="Todo",VIEW="todo";
 function wa(t){return "https://wa.me/"+WA_NUM+"?text="+encodeURIComponent(t)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function row(k,v){return v?"<dt>"+k+"</dt><dd>"+esc(v)+"</dd>":""}
@@ -89,17 +99,26 @@ function card(i){
  (i.precio?'<span class="price">$'+esc(i.precio)+'</span>':'')+(tag?'<span class="tag '+cls+'">'+esc(tag)+'</span>':'')+
  '<a class="wa" target="_blank" rel="noopener" href="'+wa("Hola, me interesa "+i.cod+" "+i.nom+". ¿Me cotizas?")+'">Cotizar por WhatsApp</a></div></article>'}
 function render(){
- var cats=[];ITEMS.forEach(function(i){if(cats.indexOf(i.cat)<0)cats.push(i.cat)});
- $("chips").innerHTML=["Todo"].concat(cats).map(function(c){return '<button type="button" aria-pressed="'+(c==CAT)+'" data-c="'+esc(c)+'">'+esc(c)+"</button>"}).join("");
+ var base=VIEW=="nuevo"?ITEMS.filter(function(i){return i.nuevo}):ITEMS;
+ var cats=[];base.forEach(function(i){if(cats.indexOf(i.cat)<0)cats.push(i.cat)});
+ if(CAT!="Todo"&&cats.indexOf(CAT)<0)CAT="Todo";
+ $("nInicio").setAttribute("aria-pressed",String(VIEW=="todo"));$("nNuevo").setAttribute("aria-pressed",String(VIEW=="nuevo"));
+ $("chips").innerHTML=["Todo"].concat(cats).map(function(c){return '<button type="button" aria-pressed="'+(c==CAT)+'" data-c="'+esc(c)+'">'+esc(c)+"</button>"}).join("")+(ORO_PRONTO&&VIEW=="todo"?'<button type="button" class="soon" disabled>Oro · pronto</button>':"");
  var html="";cats.forEach(function(c){if(CAT!="Todo"&&CAT!=c)return;
-  html+='<h2 class="sec">'+esc(c)+'</h2><div class="grid">'+ITEMS.filter(function(i){return i.cat==c}).map(card).join("")+'</div>'});
+  html+='<h2 class="sec">'+esc(c)+'</h2><div class="grid">'+base.filter(function(i){return i.cat==c}).map(card).join("")+'</div>'});
  $("list").innerHTML=html;
- $("msg").textContent=ITEMS.length?"":"Por ahora no hay piezas por mostrar. Escríbeme y te muestro más."}
+ var o=$("oro");if(ORO_PRONTO&&VIEW=="todo"){o.innerHTML='<b>Muy pronto: línea en oro</b><br>¿Quieres que te avise cuando llegue?<br><a target="_blank" rel="noopener" href="'+wa("Hola, avísame cuando llegue el oro.")+'">Avísame por WhatsApp</a>';o.hidden=false}else{o.innerHTML="";o.hidden=true}
+ if(base.length)$("msg").textContent="";
+ else if(VIEW=="nuevo")$("msg").innerHTML='Por ahora no hay novedades. Pronto llegan piezas nuevas, <a target="_blank" rel="noopener" href="'+wa("Hola, avísame cuando lleguen novedades.")+'">avísame por WhatsApp</a>.';
+ else $("msg").textContent="Por ahora no hay piezas por mostrar. Escríbeme y te muestro más."}
+function go(v){VIEW=v;CAT="Todo";try{history.replaceState(null,"","#"+(v=="nuevo"?"novedades":"inicio"))}catch(e){}render();window.scrollTo(0,0)}
+$("home").addEventListener("click",function(){go("todo")});$("nInicio").addEventListener("click",function(){go("todo")});$("nNuevo").addEventListener("click",function(){go("nuevo")});
+window.addEventListener("hashchange",function(){VIEW=location.hash=="#novedades"?"nuevo":"todo";CAT="Todo";render()});
 $("chips").addEventListener("click",function(e){var c=e.target.getAttribute&&e.target.getAttribute("data-c");if(c){CAT=c;render()}});
 if(PROMO){$("promo").textContent=PROMO;$("promo").hidden=false}
 $("fab").href=wa("Hola, quiero ver el catálogo y que me atiendas.");
 function fmt(d){return d.toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"})}
-function done(stamp){render();$("foot").textContent="Disponibilidad sujeta a confirmación. Actualizado: "+stamp+"."}
+function done(stamp){VIEW=location.hash=="#novedades"?"nuevo":"todo";render();$("foot").textContent="Disponibilidad sujeta a confirmación. Actualizado: "+stamp+"."}
 function boot(){
  if(!CSV_URL){ITEMS=toItems(parseCSV(DEMO_CSV));$("demo").textContent="Vista de prueba: falta conectar la hoja (CSV_URL).";$("demo").hidden=false;return done(fmt(new Date()))}
  fetch(CSV_URL+(CSV_URL.indexOf("?")<0?"?":"&")+"_="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
